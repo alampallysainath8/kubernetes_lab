@@ -1,0 +1,15 @@
+# ConfigMap: Immutable Production Configuration
+# Purpose: Prevents accidental edits and reduces API server watch overhead
+# Once created with immutable: true, Kubernetes rejects any modification to data
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-v1-immutable
+  labels:
+    app: config-demo
+    version: "v1"
+data:
+  RELEASE_VERSION: "1.0.0"
+  REGION: "ap-south-1"
+immutable: true
+

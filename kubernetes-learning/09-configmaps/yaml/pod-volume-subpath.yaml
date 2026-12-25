@@ -1,0 +1,31 @@
+# Pod: Single-File Mount with subPath
+# Purpose: Places app.properties directly into /etc/existing-dir without hiding other files
+# Important: subPath mounts DO NOT receive live ConfigMap updates!
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-cm-subpath
+  labels:
+    app: config-demo
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sh", "-c", "cat /etc/app/app.properties; sleep 3600"]
+    volumeMounts:
+    - name: files-vol
+      mountPath: /etc/app/app.properties
+      subPath: app.properties
+      readOnly: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 32Mi
+      limits:
+        cpu: 50m
+        memory: 64Mi
+  volumes:
+  - name: files-vol
+    configMap:
+      name: app-config-files
+

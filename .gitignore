@@ -1,0 +1,16 @@
+# Local secrets & user settings (never commit API keys)
+k8s-lab-studio/config.json
+.env
+*.env
+
+# Local progress state
+k8s-lab-studio/progress.json
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

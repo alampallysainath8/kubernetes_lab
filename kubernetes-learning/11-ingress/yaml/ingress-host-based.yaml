@@ -1,0 +1,30 @@
+# Ingress: Host-Based Routing
+# Purpose: Routes requests by HTTP Host header (v1.local.test & v2.local.test)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-host-based
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: v1.local.test
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: app-v1-svc
+            port:
+              number: 80
+  - host: v2.local.test
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: app-v2-svc
+            port:
+              number: 80
+

@@ -1,0 +1,19 @@
+# Service: ClusterIP (Internal Virtual IP)
+# Purpose: Exposes web-backend Pods internally inside the cluster on port 8080 -> targetPort 80
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-clusterip-svc
+  labels:
+    app: web-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: web-backend
+    tier: api
+  ports:
+  - name: web
+    protocol: TCP
+    port: 8080          # Clients inside cluster call http://web-clusterip-svc:8080
+    targetPort: http    # Routes to container port named 'http' (port 80)
+

@@ -1,0 +1,33 @@
+# Deployment: Strict 100% Availability (maxUnavailable=0, maxSurge=1)
+# Purpose: Ensures not a single pod is taken offline before a replacement is ready
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rolling-demo
+  annotations:
+    kubernetes.io/change-cause: "Strict zero-unavailable strategy"
+  labels:
+    app: rolling-demo
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: rolling-demo
+  template:
+    metadata:
+      labels:
+        app: rolling-demo
+        version: "v2.2.0"
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26-alpine
+        ports:
+        - containerPort: 80
+

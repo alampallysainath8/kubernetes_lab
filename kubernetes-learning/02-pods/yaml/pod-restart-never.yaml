@@ -1,0 +1,71 @@
+# pod-restart-never.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate restartPolicy: Never behavior.
+#
+# This pod exits successfully with code 0.
+# With restartPolicy: Never, the pod NEVER restarts regardless of exit code.
+# After completion, pod STATUS becomes "Completed" and stays there.
+#
+# This is what you use for:
+#   - One-shot debugging pods
+#   - Run-once initialization tasks
+#   - Test runner pods (run once, check the result, delete)
+#   - Pods used with Kubernetes Job for parallel task completion
+#
+# Apply:   kubectl apply -f pod-restart-never.yaml
+# Watch:   kubectl get pod pod-restart-never -w
+#          Observe: Running → Completed  (stays Completed, no restart)
+# Logs:    kubectl logs pod-restart-never
+#          → "Mission accomplished!" — task output
+# Delete:  kubectl delete pod pod-restart-never
+#
+# Notice: pod-restart-never will NOT disappear after completing!
+# Bare Pods stay visible in kubectl get pods even after Completed.
+# They occupy etcd space. In production, use Jobs (which clean up pods).
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-restart-never
+  labels:
+    app: restart-demo
+    policy: never
+spec:
+  restartPolicy: Never    # Never restart under any circumstance.
+                          # exit 0 → Succeeded (and stays that way)
+                          # exit 1 → Failed (and stays that way)
+
+  containers:
+  - name: one-shot-task
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    command: ["sh", "-c"]
+    args:
+    - |
+      echo "One-shot task started at $(date)"
+      echo "restartPolicy: Never — I will run ONCE and never be restarted."
+      echo ""
+      echo "Performing task..."
+      sleep 2
+      echo "Generating report..."
+      echo "Items processed: 42"
+      echo "Errors: 0"
+      echo "Status: SUCCESS"
+      echo ""
+      echo "Mission accomplished! Exiting with code 0."
+      exit 0
+      # After exit 0 with restartPolicy: Never:
+      # → Pod STATUS becomes "Completed"
+      # → RESTARTS column stays at 0
+      # → Pod is NOT restarted
+      # → kubectl logs pod-restart-never shows this output even after completion
+
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "8Mi"
+      limits:
+        cpu: "50m"
+        memory: "16Mi"

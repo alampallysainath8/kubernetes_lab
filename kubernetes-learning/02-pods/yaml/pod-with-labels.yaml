@@ -1,0 +1,78 @@
+# pod-with-labels.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate rich metadata — labels and annotations.
+#
+# Learning goals:
+#   - Labels are KEY=VALUE pairs that are QUERYABLE and SELECTABLE
+#   - Annotations are KEY=VALUE pairs for storing metadata (NOT queryable)
+#   - Labels apply to the POD, not to individual containers
+#   - Multi-container pods: both containers share the pod's labels
+#   - You can filter pods by label: kubectl get pods -l app=web-server
+#
+# Apply:   kubectl apply -f pod-with-labels.yaml
+# Filter:  kubectl get pods -l app=web-server
+# Filter:  kubectl get pods -l environment=staging
+# Filter:  kubectl get pods -l team=platform,environment=staging
+# Describe: kubectl describe pod pod-with-labels
+# Delete:  kubectl delete pod pod-with-labels
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-with-labels
+  namespace: default
+
+  labels:
+    # Labels MUST follow these rules:
+    # - Keys: optional-prefix/name  (prefix is a DNS subdomain, max 253 chars)
+    # - Names: max 63 chars, [a-z0-9A-Z] start/end, may contain [-_.] in middle
+    # - Values: max 63 chars, same character rules, or empty string ""
+    app: web-server         # What application this pod belongs to
+    environment: staging    # Which environment (dev/staging/production)
+    team: platform          # Which team owns this pod
+    version: "1.2.0"       # Application version (quoted because it starts numeric)
+
+    # Labels are INDEXED — the API server can find pods by label very fast.
+    # Services use label selectors to find pods to route traffic to.
+    # Deployments use label selectors to manage the pods they own.
+
+  annotations:
+    # Annotations are NOT indexed and NOT queryable by kubectl -l
+    # They can hold larger strings, URLs, and arbitrary metadata.
+    description: "Nginx web server for the checkout team, staging environment"
+    contact: "team-platform@example.com"
+    deployment-timestamp: "2024-01-15T10:30:00Z"
+    git-commit: "a3f9b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9"
+    documentation: "https://wiki.example.com/checkout-service"
+    # Prometheus scrape config (a common real-world annotation use)
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: "/metrics"
+
+spec:
+  containers:
+
+  # Container 1: Main nginx web server
+  - name: nginx
+    image: nginx:1.25
+    imagePullPolicy: IfNotPresent
+    ports:
+    - containerPort: 80
+      name: http
+
+  # Container 2: A second container to demonstrate that labels belong to the POD.
+  # Both nginx and this status container are inside the same pod.
+  # They share the SAME labels (app=web-server, environment=staging, etc.).
+  # You cannot assign different labels to individual containers — labels are pod-level.
+  - name: status-reporter
+    image: busybox:1.36
+    command: ["sh", "-c"]
+    args:
+    - |
+      while true; do
+        echo "$(date) Pod labels: app=web-server env=staging team=platform"
+        sleep 30
+      done
+    # This container just logs periodically to illustrate the second container.
+    # kubectl logs pod-with-labels -c status-reporter

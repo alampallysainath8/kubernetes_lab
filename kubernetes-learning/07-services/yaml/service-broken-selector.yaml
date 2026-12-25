@@ -1,0 +1,19 @@
+# ⚠️ INTENTIONALLY BROKEN MANIFEST
+# Purpose: Demonstrates a Service with a mismatched label selector resulting in ZERO Endpoints
+# Behavior: Kubernetes accepts this valid YAML, but traffic to this Service will time out!
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-broken-selector-svc
+spec:
+  type: ClusterIP
+  selector:
+    # ERROR: Deployment Pods have label 'app: web-backend', NOT 'web-backnd' (typo!)
+    app: web-backnd
+    tier: api
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    targetPort: 80
+

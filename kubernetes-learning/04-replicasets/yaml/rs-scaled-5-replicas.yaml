@@ -1,0 +1,34 @@
+# ReplicaSet: Scaled to 5 Replicas
+# Purpose: Demonstrates declarative scaling of rs-basic from 3 to 5 replicas
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: rs-basic
+  labels:
+    app: demo-app
+    tier: frontend
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: demo-app
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        app: demo-app
+        tier: frontend
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+

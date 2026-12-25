@@ -1,0 +1,34 @@
+# Deployment: Recreate Strategy
+# Purpose: Demonstrates non-overlapping rollout strategy (all old pods terminated before new ones start)
+# Use Case: Legacy databases, singletons, or applications where two versions cannot run concurrently
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-recreate
+  labels:
+    app: singleton-processor
+spec:
+  replicas: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: singleton-processor
+  template:
+    metadata:
+      labels:
+        app: singleton-processor
+    spec:
+      containers:
+      - name: worker
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            cpu: 50m
+            memory: 64Mi
+

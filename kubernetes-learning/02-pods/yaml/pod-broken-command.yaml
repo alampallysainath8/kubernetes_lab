@@ -1,0 +1,68 @@
+# ⚠️  INTENTIONALLY BROKEN — demonstrates CrashLoopBackOff  ⚠️
+# ─────────────────────────────────────────────────────────────
+# DO NOT EXPECT THIS POD TO RUN. It is designed to fail.
+#
+# PURPOSE: Show what happens when the container command fails immediately.
+#
+# Error: /bin/nonexistent-command does not exist in the busybox image.
+# The container process exits immediately with a non-zero exit code.
+# Kubernetes will:
+#   1. Start the container → command fails instantly (exit code 127: not found)
+#   2. With restartPolicy: Always → kubelet restarts the container
+#   3. Container fails again immediately
+#   4. STATUS becomes: CrashLoopBackOff (exponential backoff kicks in)
+#   5. Keeps retrying with increasing wait: 10s → 20s → 40s → ... up to 5 min
+#
+# How to diagnose CrashLoopBackOff:
+#   Step 1: kubectl describe pod pod-broken-cmd
+#           → Check "Last State" under Containers: Exit Code, Reason
+#           → Check Events section for messages
+#
+#   Step 2: kubectl logs pod-broken-cmd
+#           → May be empty if container crashed before writing any logs
+#
+#   Step 3: kubectl logs --previous pod-broken-cmd
+#           → Shows logs from the PREVIOUS (crashed) container instance
+#           → This is critical — current container may not have logs yet
+#
+# Common real causes of CrashLoopBackOff:
+#   1. Wrong command/entrypoint (this example)
+#   2. Missing required environment variable → app panics on startup
+#   3. Cannot connect to a dependency (DB) → app exits with error
+#   4. Configuration file missing → app fails to parse config
+#   5. Out of memory on startup (OOMKilled also shows as CrashLoopBackOff)
+#   6. Application bug that causes immediate crash
+#
+# How to fix for learning:
+#   kubectl delete pod pod-broken-cmd
+#   Edit command to ["sh", "-c"] and args to ["echo hello && sleep 3600"]
+#   kubectl apply -f pod-broken-command.yaml
+#
+# Apply:    kubectl apply -f pod-broken-command.yaml
+# Watch:    kubectl get pod pod-broken-cmd -w
+# Diagnose: kubectl describe pod pod-broken-cmd
+# Prev logs: kubectl logs --previous pod-broken-cmd
+# Delete:   kubectl delete pod pod-broken-cmd
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-broken-cmd
+  labels:
+    app: broken-demo
+    break-type: crash-loop-backoff
+  annotations:
+    purpose: "Intentionally broken to demonstrate CrashLoopBackOff"
+spec:
+  restartPolicy: Always   # With Always: failed container will be restarted
+                          # repeatedly, eventually showing CrashLoopBackOff
+  containers:
+  - name: broken-container
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    command: ["/bin/nonexistent-command"]   # ← THIS BINARY DOES NOT EXIST
+                                             #   The container will exit with
+                                             #   code 127 (command not found)
+    # To fix: replace with command: ["sh", "-c"] and add args: ["echo ok && sleep 3600"]

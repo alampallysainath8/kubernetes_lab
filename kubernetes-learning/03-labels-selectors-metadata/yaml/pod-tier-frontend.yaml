@@ -1,0 +1,19 @@
+# Pod: Frontend Tier (Production)
+# Purpose: Demonstrates multi-dimensional labeling (app, tier, env, release)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-frontend-prod
+  labels:
+    app.kubernetes.io/name: shop-frontend
+    app.kubernetes.io/part-of: ecommerce-platform
+    tier: frontend
+    environment: production
+    version: "v1.2.0"
+spec:
+  containers:
+  - name: web
+    image: nginx:1.25
+    ports:
+    - containerPort: 80
+

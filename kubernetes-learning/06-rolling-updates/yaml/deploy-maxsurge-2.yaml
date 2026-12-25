@@ -1,0 +1,34 @@
+# Deployment: Fast Rollout (maxSurge=2, maxUnavailable=0)
+# Purpose: Demonstrates fast replacement when cluster has surplus capacity
+# Guarantees: 100% capacity maintained (4 pods ready), up to 6 pods running during update
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rolling-demo
+  annotations:
+    kubernetes.io/change-cause: "Tune rollout strategy: maxSurge=2, maxUnavailable=0"
+  labels:
+    app: rolling-demo
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 2
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: rolling-demo
+  template:
+    metadata:
+      labels:
+        app: rolling-demo
+        version: "v2.1.0"
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26-alpine
+        ports:
+        - containerPort: 80
+

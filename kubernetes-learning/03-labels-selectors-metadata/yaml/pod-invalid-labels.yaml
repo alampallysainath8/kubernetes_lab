@@ -1,0 +1,23 @@
+# ⚠️ INTENTIONALLY BROKEN MANIFEST
+# Purpose: Demonstrates Kubernetes API admission rejection due to invalid label keys and values
+# DO NOT apply this file in bulk automation!
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-invalid-labels
+  labels:
+    # ERROR 1: Label keys and values cannot contain spaces or special symbols like '@', '!', '$'
+    invalid@key: "bad-value"
+    
+    # ERROR 2: Label value cannot exceed 63 characters
+    app.kubernetes.io/name: "this-is-an-extremely-long-label-value-that-exceeds-the-maximum-allowed-length-of-sixty-three-characters"
+    
+    # ERROR 3: Label values must start and end with an alphanumeric character (cannot start with a hyphen)
+    environment: "-production"
+spec:
+  containers:
+  - name: test
+    image: nginx:1.25
+    ports:
+    - containerPort: 80
+

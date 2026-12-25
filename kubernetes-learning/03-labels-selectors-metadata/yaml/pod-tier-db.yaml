@@ -1,0 +1,19 @@
+# Pod: Database Tier (Production)
+# Purpose: Demonstrates state tier in production
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-db-prod
+  labels:
+    app.kubernetes.io/name: shop-database
+    app.kubernetes.io/part-of: ecommerce-platform
+    tier: database
+    environment: production
+    version: "v1.0.0"
+spec:
+  containers:
+  - name: db
+    image: nginx:1.25
+    ports:
+    - containerPort: 80
+

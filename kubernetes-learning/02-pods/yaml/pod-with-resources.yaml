@@ -1,0 +1,90 @@
+# pod-with-resources.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate resource requests and limits.
+#
+# Learning goals:
+#   - requests = what the SCHEDULER uses to find a suitable node
+#   - limits = maximum the container can use before being throttled/killed
+#   - CPU limit exceeded → process is THROTTLED (slowed down, not killed)
+#   - Memory limit exceeded → process is KILLED (OOMKilled) and restarted
+#   - Best practice: always set both requests and limits
+#
+# CPU units:
+#   1 CPU = 1000m (millicores)
+#   100m  = 0.1 of one CPU core
+#   500m  = 0.5 of one CPU core (half a core)
+#
+# Memory units:
+#   Ki = kibibytes (1024 bytes)  — use Ki, Mi, Gi (not K, M, G)
+#   Mi = mebibytes (1024 Ki)
+#   Gi = gibibytes (1024 Mi)
+#
+# Apply:   kubectl apply -f pod-with-resources.yaml
+# Verify:  kubectl describe pod pod-with-resources
+#          → Look for "Requests:" and "Limits:" under the Containers section
+# Metrics: kubectl top pod pod-with-resources (requires metrics-server)
+# Delete:  kubectl delete pod pod-with-resources
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-with-resources
+  labels:
+    app: resource-demo
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.25
+    imagePullPolicy: IfNotPresent
+    ports:
+    - containerPort: 80
+
+    resources:
+      requests:
+        # SCHEDULER CONTRACT:
+        # The scheduler will only place this pod on a node that has
+        # at least 100m CPU and 128Mi memory AVAILABLE (not just total).
+        # "Available" = allocatable capacity minus sum of all existing pod requests.
+        # This pod is GUARANTEED at least 100m CPU and 128Mi memory.
+        cpu: "100m"       # 0.1 CPU core (10% of one core)
+        memory: "128Mi"   # 128 mebibytes
+
+      limits:
+        # RUNTIME ENFORCEMENT:
+        #
+        # CPU limit (500m = 0.5 core):
+        #   The Linux kernel uses CFS (Completely Fair Scheduler) bandwidth control.
+        #   If the container tries to use more than 500m over a 100ms window,
+        #   the kernel THROTTLES it — the process sleeps for the rest of the window.
+        #   The container stays running but gets SLOWER.
+        #   You will NOT see a crash or restart from CPU throttling alone.
+        #   Watch for it: kubectl exec into the pod and run a CPU-intensive task.
+        #
+        # Memory limit (256Mi):
+        #   The Linux kernel's OOM (Out-Of-Memory) killer monitors cgroup memory.
+        #   If the container's RSS exceeds 256Mi, the kernel sends SIGKILL to
+        #   the container process — instant termination (no SIGTERM, no grace period).
+        #   The kubelet then restarts the container per restartPolicy.
+        #   You WILL see: "OOMKilled" in kubectl describe pod under "Last State".
+        #   The pod STATUS shows "OOMKilled" briefly, then restarts.
+        cpu: "500m"       # Maximum: 0.5 CPU core
+        memory: "256Mi"   # Maximum: 256 mebibytes — EXCEED THIS = OOMKilled
+
+  # What if limits are NOT set?
+  # The container has NO upper bound — it can consume ALL available node resources.
+  # This is dangerous in multi-tenant clusters: one pod can starve all others.
+  # In Minikube (single node) you might not notice, but in production it causes:
+  # - Node instability (node pressure)
+  # - Eviction of other pods
+  # - Potential node crash
+
+  # What if requests are NOT set?
+  # The scheduler places the pod without considering its resource needs.
+  # It may land on an already-overloaded node.
+  # The pod will also be in the "BestEffort" QoS class (lowest priority for eviction).
+
+  # Kubernetes QoS classes (auto-assigned based on requests/limits):
+  # Guaranteed:   requests == limits for ALL containers → highest priority, last evicted
+  # Burstable:    requests < limits (or only limits set) → medium priority
+  # BestEffort:   no requests or limits → lowest priority, evicted first under pressure

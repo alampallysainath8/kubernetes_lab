@@ -1,0 +1,122 @@
+# pod-with-env.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate environment variables in a Pod.
+#
+# Learning goals:
+#   - How to pass configuration into containers via environment variables
+#   - env.name follows standard naming conventions (UPPER_SNAKE_CASE)
+#   - env.value is always a string (even numbers must be quoted if needed)
+#   - Using busybox to print all env vars on startup, then sleep
+#   - Preview: later modules will show ConfigMap and Secret sources
+#
+# Apply:   kubectl apply -f pod-with-env.yaml
+# Logs:    kubectl logs pod-with-env
+#          → You will see all environment variables printed
+# Exec:    kubectl exec -it pod-with-env -- env
+#          → Print all env vars from inside the running container
+# Shell:   kubectl exec -it pod-with-env -- sh
+#          → Interactive shell; type "echo $APP_ENV" to verify
+# Delete:  kubectl delete pod pod-with-env
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-with-env
+  labels:
+    app: env-demo
+spec:
+  containers:
+  - name: env-printer
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    # command overrides the Docker image's ENTRYPOINT.
+    # busybox default ENTRYPOINT is "sh" — here we explicitly set it.
+    command: ["sh", "-c"]
+
+    # args overrides the Docker image's CMD.
+    # This script: prints all env vars, then sleeps so the pod stays alive
+    # for further inspection (kubectl exec, kubectl logs).
+    args:
+    - |
+      echo "=== Environment Variables ==="
+      env | sort
+      echo "=== Specific Variables ==="
+      echo "APP_ENV     = $APP_ENV"
+      echo "APP_PORT    = $APP_PORT"
+      echo "LOG_LEVEL   = $LOG_LEVEL"
+      echo "DB_HOST     = $DB_HOST"
+      echo "DB_PORT     = $DB_PORT"
+      echo "FEATURE_X   = $FEATURE_X"
+      echo "MAX_WORKERS = $MAX_WORKERS"
+      echo "=== Done printing. Sleeping for inspection... ==="
+      sleep 3600
+
+    env:
+    # ── Application configuration ──────────────────────────────────────────
+    - name: APP_ENV           # Convention: UPPER_SNAKE_CASE for env var names
+      value: "staging"        # Values are always strings in YAML env
+
+    - name: APP_PORT
+      value: "8080"           # Numbers must be strings in env values
+                              # The app reads it as a string and converts if needed
+
+    - name: LOG_LEVEL
+      value: "debug"          # Controls verbosity: debug/info/warn/error
+
+    # ── Database connection (never hardcode secrets in real workloads!) ─────
+    # In production, DB_PASSWORD would come from a Kubernetes Secret,
+    # not a literal value. This is for learning only.
+    - name: DB_HOST
+      value: "postgres-service.default.svc.cluster.local"
+      # This is a Kubernetes Service DNS name:
+      # Format: <service-name>.<namespace>.svc.cluster.local
+      # We'll cover Services and DNS in a later module.
+
+    - name: DB_PORT
+      value: "5432"
+
+    - name: DB_NAME
+      value: "myapp_staging"
+
+    # ── Feature flags ───────────────────────────────────────────────────────
+    - name: FEATURE_X_ENABLED
+      value: "true"           # Feature flags as env vars — common pattern
+
+    - name: FEATURE_BETA_UI
+      value: "false"
+
+    # ── Performance tuning ──────────────────────────────────────────────────
+    - name: MAX_WORKERS
+      value: "4"
+
+    - name: REQUEST_TIMEOUT_MS
+      value: "5000"
+
+    # ── Kubernetes-injected values (preview) ────────────────────────────────
+    # In later modules you'll learn about Downward API — injecting Pod metadata
+    # as environment variables. Example (not active here):
+    #
+    # - name: MY_POD_NAME
+    #   valueFrom:
+    #     fieldRef:
+    #       fieldPath: metadata.name
+    #
+    # - name: MY_POD_NAMESPACE
+    #   valueFrom:
+    #     fieldRef:
+    #       fieldPath: metadata.namespace
+    #
+    # - name: MY_CPU_LIMIT
+    #   valueFrom:
+    #     resourceFieldRef:
+    #       resource: limits.cpu
+
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "32Mi"
+      limits:
+        cpu: "200m"
+        memory: "64Mi"

@@ -1,0 +1,24 @@
+# Deployment: Minimal Viable Configuration
+# Purpose: Demonstrates the simplest valid Deployment manifest with 1 replica
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-basic
+  labels:
+    app: basic-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: basic-app
+  template:
+    metadata:
+      labels:
+        app: basic-app
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+

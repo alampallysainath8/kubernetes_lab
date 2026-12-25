@@ -1,0 +1,15 @@
+# ConfigMap: Basic Key-Value Pairs
+# Purpose: Demonstrates simple non-sensitive string settings for an AI/FastAPI app
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-basic
+  labels:
+    app: config-demo
+data:
+  APP_ENV: "development"
+  LOG_LEVEL: "debug"
+  MODEL_NAME: "gemini-2.5-flash"
+  MAX_TOKENS: "1024"
+  ENABLE_MOCK_LLM: "true"
+

@@ -1,0 +1,53 @@
+# ⚠️  INTENTIONALLY BROKEN — demonstrates ImagePullBackOff error  ⚠️
+# ─────────────────────────────────────────────────────────────
+# DO NOT EXPECT THIS POD TO RUN. It is designed to fail.
+#
+# PURPOSE: Show what happens when Kubernetes cannot pull the container image.
+#
+# Error: nginx:this-tag-does-not-exist does not exist on Docker Hub.
+# Kubernetes will:
+#   1. Try to pull the image → registry returns 404 / manifest not found
+#   2. STATUS becomes: ErrImagePull
+#   3. Kubelet retries with exponential backoff
+#   4. STATUS becomes: ImagePullBackOff
+#   5. Keeps retrying indefinitely (but with increasing wait times)
+#
+# How to diagnose ImagePullBackOff:
+#   kubectl describe pod pod-broken-image
+#   → Look at the EVENTS section at the bottom:
+#   → "Failed to pull image ... not found" or "unauthorized"
+#
+# Common causes:
+#   1. Typo in image name or tag (this example)
+#   2. Image exists but is private — no imagePullSecret configured
+#   3. Registry is down or rate-limited (Docker Hub rate limits unauthenticated pulls)
+#   4. Wrong registry URL
+#
+# How to fix (after understanding the error):
+#   kubectl delete pod pod-broken-image
+#   Edit the yaml: change to nginx:1.25
+#   kubectl apply -f pod-broken-image.yaml
+#
+# Apply:    kubectl apply -f pod-broken-image.yaml
+# Watch:    kubectl get pod pod-broken-image -w
+# Diagnose: kubectl describe pod pod-broken-image
+# Delete:   kubectl delete pod pod-broken-image
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-broken-image
+  labels:
+    app: broken-demo
+    break-type: image-pull-backoff
+  annotations:
+    purpose: "Intentionally broken to demonstrate ImagePullBackOff"
+spec:
+  containers:
+  - name: nginx-broken
+    image: nginx:this-tag-does-not-exist   # ← THIS TAG DOES NOT EXIST
+                                            #   nginx:1.25 is the correct tag
+    imagePullPolicy: Always                 # Force a registry pull every time
+    ports:
+    - containerPort: 80

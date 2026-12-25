@@ -1,0 +1,19 @@
+# Pod: Backend Tier (Production)
+# Purpose: Demonstrates shared application grouping with different tier
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-backend-prod
+  labels:
+    app.kubernetes.io/name: shop-backend
+    app.kubernetes.io/part-of: ecommerce-platform
+    tier: backend
+    environment: production
+    version: "v1.2.0"
+spec:
+  containers:
+  - name: api
+    image: nginx:1.25
+    ports:
+    - containerPort: 80
+

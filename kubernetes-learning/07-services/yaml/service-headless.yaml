@@ -1,0 +1,20 @@
+# Service: Headless Service (clusterIP: None)
+# Purpose: Disables Virtual IP load balancing; DNS resolves directly to all matching Pod IPs
+# Use Case: Stateful databases, service meshes, or custom client-side load balancing
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-headless-svc
+  labels:
+    app: web-backend
+spec:
+  clusterIP: None
+  selector:
+    app: web-backend
+    tier: api
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    targetPort: 80
+

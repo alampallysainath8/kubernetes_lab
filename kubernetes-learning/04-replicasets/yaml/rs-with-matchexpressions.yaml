@@ -1,0 +1,41 @@
+# ReplicaSet: Set-Based Selectors
+# Purpose: Demonstrates advanced matching with matchExpressions (In, NotIn)
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: rs-matchexpressions
+  labels:
+    app: analytics
+    tier: worker
+spec:
+  replicas: 2
+  selector:
+    matchExpressions:
+      - key: tier
+        operator: In
+        values:
+          - worker
+          - processor
+      - key: environment
+        operator: NotIn
+        values:
+          - development
+  template:
+    metadata:
+      labels:
+        app: analytics
+        tier: worker
+        environment: staging
+    spec:
+      containers:
+      - name: worker
+        image: busybox:1.36
+        command: ["sh", "-c", "echo Worker started; while true; do sleep 3600; done"]
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            cpu: 50m
+            memory: 64Mi
+

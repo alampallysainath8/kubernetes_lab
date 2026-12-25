@@ -1,0 +1,65 @@
+# pod-restart-always.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate restartPolicy: Always behavior.
+#
+# This pod intentionally exits after 5 seconds (exit code 0).
+# With restartPolicy: Always, the kubelet will restart it every time
+# it exits — regardless of whether the exit was successful.
+#
+# After several rapid restarts, Kubernetes applies EXPONENTIAL BACKOFF:
+#   Restart 1: immediate
+#   Restart 2: 10 second wait
+#   Restart 3: 20 second wait
+#   Restart 4: 40 second wait
+#   ...up to 5 minutes maximum backoff
+#
+# During backoff, the pod shows STATUS: CrashLoopBackOff
+# (even though exit code is 0 — the name is misleading, it's just backoff)
+#
+# Real-world use: web servers, APIs, long-running services that should
+# always be running. If they crash, restart them automatically.
+#
+# Apply:   kubectl apply -f pod-restart-always.yaml
+# Watch:   kubectl get pod pod-restart-always -w
+#          Observe: Running → Completed → Running → CrashLoopBackOff
+# Logs:    kubectl logs pod-restart-always
+# Logs:    kubectl logs --previous pod-restart-always  (previous container instance)
+# Delete:  kubectl delete pod pod-restart-always
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-restart-always
+  labels:
+    app: restart-demo
+    policy: always
+spec:
+  restartPolicy: Always   # Default value — explicitly set here for learning
+                          # Even though exit code is 0, Always means ALWAYS restart
+
+  containers:
+  - name: short-lived
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    command: ["sh", "-c"]
+    args:
+    - |
+      echo "Container started at $(date)"
+      echo "restartPolicy: Always — I will be restarted even though I exit cleanly."
+      echo "Sleeping 5 seconds then exiting with code 0..."
+      sleep 5
+      echo "Exiting with code 0 (success)."
+      exit 0
+      # Exit 0 = success. But restartPolicy: Always ignores the exit code.
+      # Kubelet will restart this container unconditionally.
+      # Watch the RESTARTS column in kubectl get pods -w
+
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "8Mi"
+      limits:
+        cpu: "50m"
+        memory: "16Mi"

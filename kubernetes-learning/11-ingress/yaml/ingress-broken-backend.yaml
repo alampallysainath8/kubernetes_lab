@@ -1,0 +1,21 @@
+# ⚠️ INTENTIONALLY BROKEN MANIFEST
+# Purpose: Demonstrates HTTP 503 when an Ingress rule references a nonexistent backend Service
+# DO NOT apply this file in bulk automation!
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-broken-backend
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /broken
+        pathType: Prefix
+        backend:
+          service:
+            # ERROR: This Service does not exist!
+            name: nonexistent-backend-svc
+            port:
+              number: 80
+

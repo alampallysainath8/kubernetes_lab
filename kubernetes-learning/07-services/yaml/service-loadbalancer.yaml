@@ -1,0 +1,19 @@
+# Service: LoadBalancer (External Load Balancer Provisioning)
+# Purpose: Requests an external IP address (on cloud providers or via 'minikube tunnel' locally)
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-lb-svc
+  labels:
+    app: web-backend
+spec:
+  type: LoadBalancer
+  selector:
+    app: web-backend
+    tier: api
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    targetPort: 80
+

@@ -1,0 +1,18 @@
+# Namespaces: dev and prod
+# Purpose: Demonstrates creating multiple logical partitions inside one Minikube cluster
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+  labels:
+    environment: development
+    tier: sandbox
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+  labels:
+    environment: production
+    tier: critical
+

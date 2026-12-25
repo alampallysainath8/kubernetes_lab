@@ -1,0 +1,26 @@
+# ⚠️ INTENTIONALLY BROKEN MANIFEST
+# Purpose: Demonstrates Kubernetes API rejection when spec.selector does NOT match template.metadata.labels
+# DO NOT apply this file in bulk automation!
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: rs-broken-selector
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: payment-processor
+      tier: secure
+  template:
+    metadata:
+      # ERROR: The labels below do NOT match the selector above!
+      labels:
+        app: user-profile
+        tier: frontend
+    spec:
+      containers:
+      - name: test
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+

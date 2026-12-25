@@ -1,0 +1,111 @@
+# pod-multi-container.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate the sidecar pattern with a shared volume.
+#
+# Architecture:
+#   Container 1 (nginx)   — main app: serves HTTP on :80
+#   Container 2 (logger)  — sidecar: writes timestamped entries to a shared log
+#   Shared volume         — emptyDir at /var/log/shared in both containers
+#
+# Learning goals:
+#   - Both containers share the SAME Pod IP (shared network namespace)
+#   - Both containers can read/write the SAME volume (shared storage)
+#   - Containers cannot bind the same port (port conflict = pod fails)
+#   - kubectl logs requires -c <container-name> for multi-container pods
+#   - kubectl exec requires -c <container-name> to target a specific container
+#   - Containers start in PARALLEL (not sequentially — use init containers for ordering)
+#
+# Apply:    kubectl apply -f pod-multi-container.yaml
+# Logs:     kubectl logs pod-multi-container -c nginx
+#           kubectl logs pod-multi-container -c logger
+# Exec:     kubectl exec -it pod-multi-container -c nginx -- sh
+#           kubectl exec -it pod-multi-container -c logger -- sh
+# Verify shared network (from inside nginx container):
+#           kubectl exec -it pod-multi-container -c nginx -- wget -qO- localhost
+# Read shared log (from inside nginx container):
+#           kubectl exec -it pod-multi-container -c nginx -- cat /var/log/shared/activity.log
+# Delete:   kubectl delete pod pod-multi-container
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-multi-container
+  labels:
+    app: multi-container-demo
+    pattern: sidecar
+spec:
+  # ── Volumes (defined at Pod level, mounted in individual containers) ───────
+  volumes:
+  - name: shared-logs
+    # emptyDir: created as an empty directory when the Pod is assigned to a node.
+    # Lives on the node's local disk (or in memory if medium: Memory is set).
+    # Lifetime: tied to the Pod — when Pod is deleted, the directory is deleted.
+    # Both containers below mount this same volume at DIFFERENT paths.
+    emptyDir: {}
+
+  containers:
+  # ── Container 1: Main Application (nginx) ────────────────────────────────
+  - name: nginx
+    image: nginx:1.25
+    imagePullPolicy: IfNotPresent
+    ports:
+    - containerPort: 80
+      name: http
+
+    volumeMounts:
+    - name: shared-logs        # Must match a volume name defined above
+      mountPath: /var/log/shared  # Path INSIDE this container
+    # nginx can read the logger's output from /var/log/shared/activity.log
+
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "64Mi"
+      limits:
+        cpu: "300m"
+        memory: "128Mi"
+
+  # ── Container 2: Logger Sidecar ───────────────────────────────────────────
+  - name: logger
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    # This sidecar writes a timestamped log entry every 5 seconds.
+    # In a real setup, this could be a Fluentd/Filebeat agent
+    # that ships logs to Elasticsearch or a central log aggregator.
+    command: ["sh", "-c"]
+    args:
+    - |
+      mkdir -p /logs
+      echo "Logger sidecar started. Writing to /logs/activity.log"
+      counter=0
+      while true; do
+        counter=$((counter + 1))
+        echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [INFO] Log entry #$counter from sidecar logger" >> /logs/activity.log
+        echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) [INFO] Log entry #$counter written"
+        sleep 5
+      done
+
+    volumeMounts:
+    - name: shared-logs        # Same volume as nginx above
+      mountPath: /logs         # Different path inside THIS container
+    # Both containers access the same underlying directory on the node.
+    # nginx: /var/log/shared → shared-logs volume
+    # logger: /logs          → shared-logs volume
+    # They are the SAME directory, different mount paths per container.
+
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "16Mi"
+      limits:
+        cpu: "50m"
+        memory: "32Mi"
+
+  # ── Shared Network Namespace Verification ─────────────────────────────────
+  # Both containers above have the SAME Pod IP.
+  # From inside the logger sidecar, you can reach nginx on localhost:
+  #   kubectl exec -it pod-multi-container -c logger -- wget -qO- localhost
+  # This works because they share the network namespace via the pause container.
+  # They are essentially on the same "loopback interface".

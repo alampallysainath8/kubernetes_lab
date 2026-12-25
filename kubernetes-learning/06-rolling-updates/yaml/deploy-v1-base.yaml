@@ -1,0 +1,41 @@
+# Deployment: Base Version 1.0
+# Purpose: Baseline deployment for rolling update experiments
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rolling-demo
+  annotations:
+    kubernetes.io/change-cause: "Initial release: v1.0.0 (nginx:1.25-alpine)"
+  labels:
+    app: rolling-demo
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 180
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: rolling-demo
+  template:
+    metadata:
+      labels:
+        app: rolling-demo
+        version: "v1.0.0"
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25-alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            cpu: 50m
+            memory: 64Mi
+

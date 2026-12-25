@@ -1,0 +1,29 @@
+# Ingress: Path-Based Routing with Rewrite
+# Purpose: Routes /v1 -> app-v1-svc:80 and /v2 -> app-v2-svc:80
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-path-based
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/use-regex: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /v1(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: app-v1-svc
+            port:
+              number: 80
+      - path: /v2(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: app-v2-svc
+            port:
+              number: 80
+

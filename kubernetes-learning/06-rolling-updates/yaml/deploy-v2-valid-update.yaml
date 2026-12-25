@@ -1,0 +1,44 @@
+# Deployment: Updated Version 2.0
+# Purpose: Demonstrates smooth zero-downtime rolling update with change tracking
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rolling-demo
+  annotations:
+    kubernetes.io/change-cause: "Upgrade to v2.0.0 (nginx:1.26-alpine with custom header)"
+  labels:
+    app: rolling-demo
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 180
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: rolling-demo
+  template:
+    metadata:
+      labels:
+        app: rolling-demo
+        version: "v2.0.0"
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.26-alpine
+        ports:
+        - containerPort: 80
+        env:
+        - name: APP_VERSION
+          value: "v2.0.0"
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            cpu: 50m
+            memory: 64Mi
+

@@ -1,0 +1,27 @@
+# Pod: Annotated Workload
+# Purpose: Demonstrates annotations vs labels (rich metadata, tooling configs, git audit logs)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-annotated
+  labels:
+    app: reporting-service
+    tier: batch
+  annotations:
+    build.git/commit: "9f8a3c42b1094892cfa76e33"
+    build.git/branch: "feature/quarterly-reports"
+    build.ci/pipeline-url: "https://ci.company.internal/pipelines/89201"
+    contact/oncall: "data-platform-team@company.internal"
+    contact/slack-channel: "#alerts-data-eng"
+    config.prometheus.io/scrape: "true"
+    config.prometheus.io/port: "9090"
+    description: >-
+      This pod executes nightly asynchronous business intelligence rollups.
+      It requires 120s of graceful shutdown time to flush buffer queues safely.
+spec:
+  containers:
+  - name: reporter
+    image: nginx:1.25
+    ports:
+    - containerPort: 80
+

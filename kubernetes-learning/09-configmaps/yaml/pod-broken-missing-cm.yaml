@@ -1,0 +1,20 @@
+# ⚠️ INTENTIONALLY BROKEN MANIFEST
+# Purpose: Demonstrates CreateContainerConfigError when referencing a ConfigMap that does not exist
+# DO NOT apply this file in bulk automation!
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-broken-missing-cm
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sh", "-c", "sleep 3600"]
+    env:
+    - name: MODEL_NAME
+      valueFrom:
+        configMapKeyRef:
+          # ERROR: This ConfigMap does not exist in the namespace!
+          name: nonexistent-configmap
+          key: MODEL_NAME
+

@@ -1,0 +1,113 @@
+# pod-init-container.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate init containers for startup ordering.
+#
+# Flow:
+#   1. Init container "wait-and-setup" runs FIRST (sleeps 10s to simulate
+#      waiting for a dependency like a database or config service)
+#   2. Only AFTER init container exits with code 0 does the main
+#      container "nginx" start
+#
+# Learning goals:
+#   - Init containers run sequentially, one at a time
+#   - Main containers do NOT start until ALL init containers succeed
+#   - Init containers can share volumes with main containers
+#   - Pod phases during init: Init:0/1 → PodInitializing → Running
+#   - If an init container fails: pod retries according to restartPolicy
+#
+# Apply:    kubectl apply -f pod-init-container.yaml
+# Watch:    kubectl get pod pod-init -w
+#           (observe: Pending → Init:0/1 → PodInitializing → Running)
+# Describe: kubectl describe pod pod-init
+#           (observe: Init Containers section shows completed state)
+# Logs:     kubectl logs pod-init -c wait-and-setup  (init container logs)
+#           kubectl logs pod-init -c nginx            (main container logs)
+# Delete:   kubectl delete pod pod-init
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-init
+  labels:
+    app: init-demo
+spec:
+  volumes:
+  - name: shared-config
+    # This volume is used to pass data from init container to main container.
+    # A realistic use case: init container downloads a config file,
+    # main container reads it at startup.
+    emptyDir: {}
+
+  # ── Init Containers (run BEFORE spec.containers) ──────────────────────────
+  initContainers:
+  - name: wait-and-setup
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    command: ["sh", "-c"]
+    args:
+    - |
+      echo "=== Init Container: wait-and-setup ==="
+      echo "Simulating dependency check (e.g., waiting for database to be ready)..."
+      echo "In a real scenario, this might run:"
+      echo "  until nc -z postgres-service 5432; do sleep 2; done"
+      echo ""
+      echo "Sleeping 10 seconds to simulate wait..."
+      sleep 10
+      echo ""
+      echo "Dependency is ready! Performing setup..."
+      echo "Writing configuration to shared volume..."
+      echo "server_port=80" > /config/app.conf
+      echo "log_level=info" >> /config/app.conf
+      echo "initialized_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /config/app.conf
+      echo ""
+      echo "=== Init Container complete. Config written. Exiting 0. ==="
+      # Exit 0 → init container is marked as SUCCEEDED
+      # Only then will the main container start
+
+    volumeMounts:
+    - name: shared-config
+      mountPath: /config
+    # Init container writes to /config/app.conf
+    # Main container can read from the same volume
+
+  # You can have MULTIPLE init containers — they run sequentially:
+  # initContainers:
+  # - name: step-1   ← runs first, must exit 0
+  # - name: step-2   ← runs only after step-1 exits 0
+  # - name: step-3   ← runs only after step-2 exits 0
+  # containers:
+  # - name: app      ← runs only after ALL init containers exit 0
+
+  # ── Main Containers (run AFTER all initContainers succeed) ─────────────────
+  containers:
+  - name: nginx
+    image: nginx:1.25
+    imagePullPolicy: IfNotPresent
+    ports:
+    - containerPort: 80
+
+    volumeMounts:
+    - name: shared-config
+      mountPath: /etc/app-config
+    # Nginx can read /etc/app-config/app.conf written by the init container
+    # kubectl exec pod-init -c nginx -- cat /etc/app-config/app.conf
+
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "64Mi"
+      limits:
+        cpu: "300m"
+        memory: "128Mi"
+
+  # Key difference between init containers and regular containers:
+  # ┌─────────────────────┬──────────────────────┬──────────────────────────┐
+  # │ Property            │ Init Container       │ Regular Container        │
+  # ├─────────────────────┼──────────────────────┼──────────────────────────┤
+  # │ Run order           │ Sequential           │ Parallel (all at once)   │
+  # │ Must complete?      │ Yes (exit 0)         │ No (runs continuously)   │
+  # │ Liveness probe?     │ Not supported        │ Yes                      │
+  # │ Restart on failure  │ Per restartPolicy    │ Per restartPolicy         │
+  # └─────────────────────┴──────────────────────┴──────────────────────────┘

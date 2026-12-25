@@ -1,0 +1,19 @@
+# ⚠️ INTENTIONALLY BROKEN MANIFEST
+# Purpose: Demonstrates valid Endpoints, but wrong targetPort causing 'Connection refused'
+# Behavior: Selector matches the Pods, Endpoints exist, but container is listening on 80, NOT 9999!
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-broken-port-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: web-backend
+    tier: api
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    # ERROR: nginx listens on port 80 inside the container, NOT 9999!
+    targetPort: 9999
+

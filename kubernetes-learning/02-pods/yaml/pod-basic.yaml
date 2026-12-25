@@ -1,0 +1,33 @@
+# pod-basic.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate the MINIMUM required fields for a valid Pod.
+#
+# Learning goals:
+#   - Understand that only apiVersion, kind, metadata.name, and
+#     spec.containers are truly required
+#   - See that namespace defaults to "default" when omitted
+#   - Understand that restartPolicy defaults to "Always" when omitted
+#   - containerPort is informational — nginx still serves on :80 without it
+#
+# Apply:   kubectl apply -f pod-basic.yaml
+# Verify:  kubectl get pod pod-basic
+# Logs:    kubectl logs pod-basic
+# Access:  kubectl port-forward pod/pod-basic 8080:80
+# Delete:  kubectl delete pod pod-basic
+#
+# IMPORTANT: Bare pods have NO controller (no Deployment/ReplicaSet).
+# If you delete this pod, it will NOT come back automatically.
+# That is a key difference from pods managed by a Deployment.
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1          # Pod is in the core API group → v1 (not apps/v1)
+kind: Pod               # The object type
+metadata:
+  name: pod-basic       # Unique name within the namespace
+                        # Namespace omitted → defaults to "default"
+spec:
+  containers:           # Array — even one container uses list syntax
+  - name: nginx         # Container name — used with kubectl logs/exec -c
+    image: nginx:1.25   # Pinned tag (not :latest) — always pin in practice
+    ports:
+    - containerPort: 80 # Informational only — does NOT publish or open ports

@@ -1,0 +1,24 @@
+# Ingress: TLS Termination Reference Example
+# Prerequisite: Requires a kubernetes.io/tls Secret named 'ai-tls-secret' in the same namespace
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-tls-example
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - ai.local.test
+    secretName: ai-tls-secret
+  rules:
+  - host: ai.local.test
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: app-v1-svc
+            port:
+              number: 80
+

@@ -1,0 +1,38 @@
+# Deployment: Production-Ready 3 Replicas
+# Purpose: Demonstrates complete production specification with resources, limits, and labels
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-production
+  labels:
+    app.kubernetes.io/name: shop-frontend
+    app.kubernetes.io/part-of: ecommerce
+    environment: production
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 300
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shop-frontend
+      environment: production
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shop-frontend
+        environment: production
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25
+        ports:
+        - name: http
+          containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+

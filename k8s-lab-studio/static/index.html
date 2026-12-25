@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K8s Lab Studio — Interactive Kubernetes Learning Platform</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">☸</span>
+          <span class="brand-text">K8s Lab Studio</span>
+        </div>
+        <button id="btn-connection-pill" class="conn-pill conn-checking" title="Click to configure & connect Minikube">
+          <span class="conn-dot"></span>
+          <span id="conn-pill-text">Checking cluster…</span>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <div class="progress-wrap" title="Module completion progress">
+          <span id="progress-label">0 / 0 completed</span>
+          <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <label class="ns-select-wrap" title="Active namespace for Live Cluster & YAML actions">
+          <span class="ns-label">NS</span>
+          <select id="namespace-select">
+            <option value="default">default</option>
+            <option value="all">all</option>
+          </select>
+        </label>
+        <button id="btn-toggle-cluster" class="btn btn-ghost" title="Inspect live cluster resources">Live Cluster</button>
+        <button id="btn-toggle-ai" class="btn btn-ai" title="Toggle AI Tutor sidebar">✨ AI Tutor</button>
+        <button id="btn-open-settings" class="btn btn-icon" title="AI & Connection Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane Body -->
+    <div class="workspace">
+      <!-- Left Sidebar: Curriculum Navigation -->
+      <aside class="sidebar-left">
+        <div class="sidebar-search">
+          <input id="module-search" type="text" placeholder="Search modules or docs…" />
+        </div>
+        <div class="sidebar-scroll">
+          <button id="btn-nav-connect" class="nav-special">
+            <span>🔌</span>
+            <span>Minikube Connection</span>
+          </button>
+
+          <div class="nav-section-title">Learning Modules</div>
+          <div id="module-list" class="nav-list"></div>
+
+          <div class="nav-section-title">Reference Docs</div>
+          <div id="docs-list" class="nav-list"></div>
+        </div>
+      </aside>
+
+      <!-- Center Content + Bottom Terminal -->
+      <main class="main-pane">
+        <!-- Module Header & Tabs -->
+        <div class="content-header">
+          <div class="content-title-row">
+            <div>
+              <div id="active-breadcrumb" class="breadcrumb">Getting Started</div>
+              <h1 id="active-title" class="content-title">Welcome to K8s Lab Studio</h1>
+            </div>
+            <div class="content-actions">
+              <button id="btn-mark-complete" class="btn btn-ghost hidden">☐ Mark Done</button>
+            </div>
+          </div>
+
+          <nav id="content-tabs" class="tabs-bar">
+            <button class="tab active" data-tab="lab">🔬 Lab Guide</button>
+            <button class="tab" data-tab="concepts">📚 Concepts</button>
+            <button class="tab" data-tab="yaml">📄 YAML Explorer</button>
+            <button class="tab" data-tab="expected">✅ Expected Output</button>
+            <button class="tab" data-tab="diagrams">🗺 Diagrams</button>
+            <button class="tab" data-tab="overview">📖 Overview</button>
+            <button class="tab" data-tab="cluster">⚡ Live Cluster</button>
+          </nav>
+        </div>
+
+        <!-- Scrollable Content View -->
+        <div id="content-view" class="content-view">
+          <!-- Dynamic content rendered here -->
+        </div>
+
+        <!-- Bottom Resizable Terminal / Runner -->
+        <section id="terminal-panel" class="terminal-panel">
+          <div class="terminal-bar">
+            <div class="terminal-title">
+              <span class="term-dot green"></span>
+              <span>PowerShell Runner</span>
+              <span id="terminal-cwd" class="terminal-cwd">kubernetes-learning</span>
+            </div>
+            <div class="terminal-controls">
+              <button id="btn-term-clear" class="btn btn-xs btn-ghost">Clear</button>
+              <button id="btn-term-toggle" class="btn btn-xs btn-ghost" title="Collapse/expand terminal">⌄</button>
+            </div>
+          </div>
+
+          <div id="terminal-output" class="terminal-output">
+            <div class="term-welcome">Click <strong>▶ Run</strong> on any code block in a lab, apply a YAML manifest, or type a PowerShell / kubectl command below.</div>
+          </div>
+
+          <form id="terminal-form" class="terminal-input-row">
+            <span class="term-prompt">PS &gt;</span>
+            <input id="terminal-input" type="text" placeholder="Type kubectl / minikube / PowerShell command and press Enter…" autocomplete="off" />
+            <button type="submit" class="btn btn-xs btn-primary">Run</button>
+          </form>
+        </section>
+      </main>
+
+      <!-- Right Sidebar: AI Tutor -->
+      <aside id="ai-sidebar" class="sidebar-right">
+        <div class="ai-header">
+          <div>
+            <div class="ai-title">✨ AI Kubernetes Tutor</div>
+            <div id="ai-provider-badge" class="ai-subtitle">Built-in Offline Tutor</div>
+          </div>
+          <div class="ai-header-actions">
+            <button id="btn-ai-clear" class="btn btn-xs btn-ghost" title="Clear chat">Clear</button>
+            <button id="btn-ai-close" class="btn btn-xs btn-ghost" title="Close sidebar">✕</button>
+          </div>
+        </div>
+
+        <div class="ai-context-bar" id="ai-context-bar">
+          <span class="ctx-label">Context:</span>
+          <label class="ctx-chip"><input type="checkbox" id="ctx-include-yaml" checked /> Active YAML</label>
+          <label class="ctx-chip"><input type="checkbox" id="ctx-include-output" checked /> Last Output</label>
+        </div>
+
+        <div class="ai-quick-actions">
+          <button class="chip-btn" data-prompt="Explain this lab step by step in simple terms.">Explain lab</button>
+          <button class="chip-btn" data-prompt="Explain my last command output and what I should verify.">Explain last output</button>
+          <button class="chip-btn" data-prompt="Break down the active YAML manifest field by field.">Break down YAML</button>
+          <button class="chip-btn" data-prompt="Help me debug any error in my last command output.">Debug error</button>
+          <button class="chip-btn" data-prompt="Quiz me with 3 short questions on this module.">Quiz me</button>
+        </div>
+
+        <div id="ai-messages" class="ai-messages"></div>
+
+        <form id="ai-form" class="ai-input-row">
+          <textarea id="ai-input" rows="2" placeholder="Ask about a command, YAML field, or error…"></textarea>
+          <button type="submit" id="btn-ai-send" class="btn btn-primary">Send</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Connection Modal -->
+  <div id="modal-connect" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>🔌 Minikube & Docker Desktop Connection</h2>
+        <button class="btn btn-xs btn-ghost modal-close" data-close="modal-connect">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="diag-grid" id="diag-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="connect-form-grid">
+          <div class="form-group">
+            <label for="cfg-driver">Minikube Driver</label>
+            <select id="cfg-driver">
+              <option value="docker">docker (Recommended for Docker Desktop)</option>
+              <option value="hyperv">hyperv</option>
+              <option value="wsl2">wsl2</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cfg-profile">Profile Name</label>
+            <input id="cfg-profile" type="text" value="minikube" />
+          </div>
+          <div class="form-group">
+            <label for="cfg-cpus">CPUs</label>
+            <input id="cfg-cpus" type="number" min="1" max="16" value="2" />
+          </div>
+          <div class="form-group">
+            <label for="cfg-memory">Memory (MB)</label>
+            <input id="cfg-memory" type="number" min="1024" max="32768" step="512" value="4096" />
+          </div>
+          <div class="form-group">
+            <label for="cfg-k8s-version">Kubernetes Version (optional)</label>
+            <input id="cfg-k8s-version" type="text" placeholder="e.g. v1.31.0 or leave blank" />
+          </div>
+          <div class="form-group">
+            <label for="cfg-context">Switch Existing Context</label>
+            <div class="inline-row">
+              <select id="cfg-context"></select>
+              <button type="button" id="btn-switch-context" class="btn btn-ghost">Use</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="addons-row">
+          <span class="addons-label">Enable Addons on Connect:</span>
+          <label><input type="checkbox" name="addon" value="metrics-server" checked /> metrics-server</label>
+          <label><input type="checkbox" name="addon" value="ingress" checked /> ingress</label>
+          <label><input type="checkbox" name="addon" value="dashboard" /> dashboard</label>
+        </div>
+
+        <div id="connect-log" class="connect-log hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-check-status" class="btn btn-ghost">↻ Refresh Status</button>
+        <button id="btn-stop-minikube" class="btn btn-danger">Stop Minikube</button>
+        <button id="btn-start-connect" class="btn btn-primary">▶ Start & Connect Minikube</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙ AI Tutor Settings</h2>
+        <button class="btn btn-xs btn-ghost modal-close" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="set-ai-provider">AI Provider</label>
+          <select id="set-ai-provider">
+            <option value="offline">Built-in Offline K8s Tutor (No API key needed)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI-Compatible API (OpenAI / Ollama / LM Studio / Groq)</option>
+          </select>
+        </div>
+
+        <div id="settings-gemini" class="provider-section hidden">
+          <div class="form-group">
+            <label for="set-gemini-key">Gemini API Key (saved locally in config.json)</label>
+            <input id="set-gemini-key" type="password" placeholder="AIza..." />
+            <small id="set-gemini-status" class="hint"></small>
+          </div>
+          <div class="form-group">
+            <label for="set-gemini-model">Model</label>
+            <input id="set-gemini-model" type="text" value="gemini-2.5-flash" />
+          </div>
+        </div>
+
+        <div id="settings-openai" class="provider-section hidden">
+          <div class="form-group">
+            <label for="set-openai-url">Base URL</label>
+            <input id="set-openai-url" type="text" placeholder="http://localhost:11434/v1" />
+            <small class="hint">For local Ollama use <code>http://localhost:11434/v1</code>. For OpenAI use <code>https://api.openai.com/v1</code>.</small>
+          </div>
+          <div class="form-group">
+            <label for="set-openai-key">API Key (optional for Ollama)</label>
+            <input id="set-openai-key" type="password" placeholder="sk-..." />
+            <small id="set-openai-status" class="hint"></small>
+          </div>
+          <div class="form-group">
+            <label for="set-openai-model">Model</label>
+            <input id="set-openai-model" type="text" placeholder="llama3.2 / gpt-4o-mini" />
+          </div>
+        </div>
+
+        <div class="info-box">
+          Your settings stay strictly on your local machine inside <code>k8s-lab-studio/config.json</code>.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost modal-close" data-close="modal-settings">Cancel</button>
+        <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+

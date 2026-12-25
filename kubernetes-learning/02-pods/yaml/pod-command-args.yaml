@@ -1,0 +1,100 @@
+# pod-command-args.yaml
+# ─────────────────────────────────────────────────────────────
+# PURPOSE: Demonstrate how command and args override Dockerfile
+#          ENTRYPOINT and CMD respectively.
+#
+# The relationship between Dockerfile and Kubernetes Pod spec:
+#
+#   Dockerfile ENTRYPOINT  →  Kubernetes spec.containers[].command
+#   Dockerfile CMD         →  Kubernetes spec.containers[].args
+#
+# Override rules:
+# ┌────────────────────┬────────────────┬─────────────────────────────────────┐
+# │ Image ENTRYPOINT   │ Image CMD      │ What runs                           │
+# ├────────────────────┼────────────────┼─────────────────────────────────────┤
+# │ ["/ep"]            │ ["a","b"]      │ /ep a b  (nothing overridden)        │
+# │ ["/ep"]            │ ["a","b"]      │ /ep2     (command overrides ENTRY)   │
+# │ ["/ep"]            │ ["a","b"]      │ /ep c d  (args overrides CMD)        │
+# │ ["/ep"]            │ ["a","b"]      │ /ep2 c d (both overridden)           │
+# └────────────────────┴────────────────┴─────────────────────────────────────┘
+#
+# busybox image: ENTRYPOINT = ["sh"], CMD = []
+# This manifest overrides both.
+#
+# Apply:   kubectl apply -f pod-command-args.yaml
+# Logs:    kubectl logs pod-command-args
+# Delete:  kubectl delete pod pod-command-args
+# ─────────────────────────────────────────────────────────────
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-command-args
+  labels:
+    app: command-args-demo
+spec:
+  restartPolicy: Never   # Run once and show the output
+  containers:
+
+  # ── Example 1: Using command + args together ───────────────────────────────
+  - name: command-and-args
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+
+    # command: overrides the Docker ENTRYPOINT
+    # Here we explicitly call the shell binary.
+    command: ["/bin/sh"]
+
+    # args: overrides the Docker CMD
+    # These are the arguments passed to the command above.
+    # Together: /bin/sh -c "echo ..."
+    args:
+    - "-c"
+    - |
+      echo "=== command + args demo ==="
+      echo "command: [/bin/sh]  → replaces Docker ENTRYPOINT"
+      echo "args: [-c, ...]     → replaces Docker CMD"
+      echo ""
+      echo "Effective command: /bin/sh -c 'this script'"
+      echo ""
+      echo "=== Environment check ==="
+      echo "Shell: $SHELL"
+      echo "Hostname: $(hostname)"
+      echo "Date: $(date)"
+
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "8Mi"
+      limits:
+        cpu: "50m"
+        memory: "16Mi"
+
+  # ── Why this matters in practice ──────────────────────────────────────────
+  #
+  # Scenario 1: Debugging a container
+  #   You have an app image that crashes on startup.
+  #   Override command to open a shell instead:
+  #   command: ["sleep"]
+  #   args: ["infinity"]
+  #   → Pod stays running so you can kubectl exec into it and investigate.
+  #
+  # Scenario 2: Passing flags to a binary
+  #   Your app image has ENTRYPOINT: ["/app/server"]
+  #   You want to pass --debug flag without rebuilding the image:
+  #   args: ["--debug", "--port=8080"]
+  #   → Kubernetes passes these as CMD args to the existing ENTRYPOINT.
+  #
+  # Scenario 3: Override both for a one-time job
+  #   command: ["python"]
+  #   args: ["-c", "import sys; print(sys.version)"]
+  #   → Runs Python one-liner inside the container.
+  #
+  # Common mistake: confusing command/args with the shell's command/args.
+  # command is an ARRAY — not a shell string. If you need shell features
+  # (pipes, redirects, &&), you MUST use: command: ["sh", "-c"] and
+  # put the shell script in args.
+  #
+  # Wrong:  command: ["echo hello && sleep 10"]  ← fails (no shell, no &&)
+  # Right:  command: ["sh", "-c"]
+  #         args: ["echo hello && sleep 10"]     ← works

@@ -1,0 +1,16 @@
+# Pod: Standalone Matching Pod
+# Purpose: Demonstrates ReplicaSet adoption and eviction behaviors
+apiVersion: v1
+kind: Pod
+metadata:
+  name: standalone-rogue-pod
+  labels:
+    app: demo-app
+    tier: frontend
+spec:
+  containers:
+  - name: rogue-web
+    image: nginx:1.25
+    ports:
+    - containerPort: 80
+

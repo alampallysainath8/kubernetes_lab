@@ -1,0 +1,39 @@
+# Deployment: Environment Variables and Ports
+# Purpose: Demonstrates passing runtime configuration via environment variables
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-configured
+  labels:
+    app: api-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-service
+  template:
+    metadata:
+      labels:
+        app: api-service
+    spec:
+      containers:
+      - name: api
+        image: nginx:1.25
+        ports:
+        - name: http-api
+          containerPort: 80
+        env:
+        - name: APP_ENV
+          value: "staging"
+        - name: LOG_LEVEL
+          value: "debug"
+        - name: CACHE_TTL_SECONDS
+          value: "3600"
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+

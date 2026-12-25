@@ -1,0 +1,20 @@
+# ConfigMap: Multi-line Configuration File
+# Purpose: Demonstrates storing entire config files inside a ConfigMap using YAML block scalar '|'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config-files
+  labels:
+    app: config-demo
+data:
+  app.properties: |
+    server.host=0.0.0.0
+    server.port=8000
+    llm.provider=gemini
+    llm.model=gemini-2.5-flash
+    logging.format=json
+    logging.level=INFO
+  welcome.txt: |
+    Welcome to the Kubernetes ConfigMap lab!
+    This file is served straight from a ConfigMap volume mount.
+

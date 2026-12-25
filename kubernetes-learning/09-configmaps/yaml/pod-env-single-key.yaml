@@ -1,0 +1,32 @@
+# Pod: Single-Key Environment Variable Injection
+# Purpose: Demonstrates injecting specific ConfigMap keys via valueFrom.configMapKeyRef
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-cm-single-env
+  labels:
+    app: config-demo
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sh", "-c", "echo APP_MODE=$APP_MODE MODEL=$SELECTED_MODEL; sleep 3600"]
+    env:
+    - name: APP_MODE
+      valueFrom:
+        configMapKeyRef:
+          name: app-config-basic
+          key: APP_ENV
+    - name: SELECTED_MODEL
+      valueFrom:
+        configMapKeyRef:
+          name: app-config-basic
+          key: MODEL_NAME
+    resources:
+      requests:
+        cpu: 20m
+        memory: 32Mi
+      limits:
+        cpu: 50m
+        memory: 64Mi
+
